@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strato TV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Animation d'introduction -->
+<div id="intro" class="intro" hidden>
+  <video id="introVideo" src="assets/intro.mp4" muted playsinline preload="auto"></video>
+  <span class="intro-skip">Cliquez ou appuyez sur une touche pour passer</span>
+</div>
+
+<!-- Connexion -->
+<section id="login" class="login" hidden></section>
+
+<!-- Chargement du catalogue -->
+<div id="loading" class="loading" hidden>
+  <div class="load-card">
+    <div class="brand"><img class="brand-mark" src="assets/logo.png" alt="" aria-hidden="true">strato<small>TV</small></div>
+    <div class="load-bar"><i id="loadBar"></i></div>
+    <p id="loadTxt" class="sub">Connexion au serveur…</p>
+    <div id="loadErr"></div>
+  </div>
+</div>
+
+<!-- Application -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="wrap">
+      <button class="brand" data-view="home" aria-label="Strato, accueil"><img class="brand-mark" src="assets/logo.png" alt="" aria-hidden="true">strato<small>TV</small></button>
+      <nav class="main" aria-label="Navigation principale">
+        <button data-view="home">Accueil</button>
+        <button data-view="live">En direct</button>
+        <button data-view="guide">Guide TV</button>
+        <button data-view="films">Films</button>
+        <button data-view="series">Séries</button>
+        <button data-view="fav">Ma liste <span class="count" id="favCount">0</span></button>
+      </nav>
+      <div class="spacer"></div>
+      <label class="search" for="q">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="color:var(--mute);flex:none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Chaîne, film, série…" autocomplete="off" spellcheck="false">
+        <kbd class="mono">Ctrl K</kbd>
+      </label>
+      <span class="clock mono" id="clock">--:--</span>
+      <button class="avatar" id="btnSettings" title="Compte et paramètres" aria-label="Compte et paramètres"></button>
+    </div>
+  </header>
+
+  <main class="wrap" id="view"></main>
+
+  <footer>
+    <div class="wrap">
+      <div class="stats" id="stats"></div>
+      <span id="footInfo"></span>
+    </div>
+  </footer>
+</div>
+
+<!-- Fiches (films, séries, programmes, paramètres) -->
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<!-- Lecteur -->
+<div class="player" id="player" hidden role="dialog" aria-modal="true" aria-label="Lecteur vidéo">
+  <video id="pVideo" playsinline></video>
+  <div class="p-state" id="pState"></div>
+  <div class="osd">
+    <div class="osd-top">
+      <button class="pbtn" id="pClose" aria-label="Fermer le lecteur"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="osd-ch"><span class="num mono" id="pNum"></span><div><b id="pName"></b><span class="p" id="pProg"></span></div></div>
+      <span class="tech mono" id="pTech"></span>
+    </div>
+    <div class="osd-bot">
+      <div class="prog"><span id="pStart"></span><div class="bar seek" id="pSeek"><i id="pBar"></i></div><span id="pEnd"></span></div>
+      <div class="ctrl">
+        <button class="pbtn" id="pPrev">CH −</button>
+        <button class="pbtn big" id="pPlay" aria-label="Pause"></button>
+        <button class="pbtn" id="pNext">CH +</button>
+        <button class="pbtn" id="pBack" aria-label="Reculer de 10 secondes">−10 s</button>
+        <button class="pbtn" id="pFwd" aria-label="Avancer de 10 secondes">+10 s</button>
+        <button class="tally" id="pLive">DIRECT</button>
+        <button class="pbtn" id="pReplay">⟲ Replay</button>
+        <span class="spacer"></span>
+        <span class="hint" id="pHint"></span>
+        <div class="vol"><button class="pbtn" id="pMute" aria-label="Couper le son"></button><input type="range" id="pVol" min="0" max="1" step="0.05" aria-label="Volume"></div>
+        <select id="pAudio" aria-label="Piste audio" hidden></select>
+        <select id="pQual" aria-label="Qualité vidéo" hidden></select>
+        <button class="pbtn" id="pVlc" title="Ouvrir ce flux dans VLC">VLC</button>
+        <button class="pbtn" id="pFs" aria-label="Plein écran"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+      <div class="strip" id="strip"></div>
+    </div>
+  </div>
+  <aside class="replay-panel" id="replayPanel" aria-label="Programmes en replay"></aside>
+  <div class="zap mono" id="zap"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/hls.min.js"></script>
+<script src="vendor/mpegts.js"></script>
+<script src="util.js"></script>
+<script src="api.js"></script>
+<script src="player.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

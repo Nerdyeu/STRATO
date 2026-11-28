@@ -1,0 +1,39 @@
+{
+  "name": "strato-tv",
+  "productName": "Strato TV",
+  "version": "1.0.0",
+  "description": "Lecteur IPTV pour PC (Xtream Codes / M3U)",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "postinstall": "node scripts/vendor.js",
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "hls.js": "^1.7.4",
+    "mpegts.js": "^1.8.2"
+  },
+  "build": {
+    "appId": "tv.strato.desktop",
+    "productName": "Strato TV",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": ["nsis", "portable"],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Strato TV"
+    }
+  }
+}

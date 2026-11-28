@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist2/
+src/vendor/
+ffmpeg.exe
+ffmpeg/
+Compte.txt
+Données/
+*.log
