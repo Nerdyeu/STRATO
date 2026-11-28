@@ -1,9 +1,11 @@
 node_modules/
 dist/
 dist2/
+dist3/
+dist*/
 src/vendor/
 ffmpeg.exe
-ffmpeg/
+ffmpeg/ffmpeg.exe
 Compte.txt
 Données/
 *.log
