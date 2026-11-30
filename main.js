@@ -142,7 +142,7 @@ function probe(url) {
   const p = new Promise(resolve => {
     const ff = findFfmpeg();
     if (!ff) return resolve(null);
-    const proc = spawn(ff, ['-hide_banner', '-nostdin', '-user_agent', ffUA(), '-probesize', '5000000', '-analyzeduration', '5000000', '-i', url], { windowsHide: true });
+    const proc = spawn(ff, ['-hide_banner', '-nostdin', '-user_agent', ffUA(), '-probesize', '3000000', '-analyzeduration', '3000000', '-i', url], { windowsHide: true });
     let err = '';
     const t = setTimeout(() => proc.kill(), 25000);
     proc.stderr.on('data', d => { err += d; });
@@ -208,7 +208,8 @@ const txServer = http.createServer(async (req, res) => {
   if (v) args.push(...(vCopy ? ['-c:v', 'copy']
     : ['-c:v', 'libx264', '-preset', 'faster', '-crf', '18', '-tune', 'film', '-pix_fmt', 'yuv420p', '-g', '50',
       '-vf', 'bwdif=deint=interlaced,scale=-2:min(ih\\,1080):flags=lanczos']));
-  if (a) args.push('-c:a', 'aac', '-b:a', '256k', '-ac', '2');
+  // Son : recopié s'il est déjà en AAC (aucune perte), sinon converti en AAC stéréo
+  if (a) args.push(...(a.codec === 'aac' && q.get('vt') !== '1' ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '256k', '-ac', '2']));
   args.push('-sn', '-dn', '-avoid_negative_ts', 'make_zero', '-max_muxing_queue_size', '4096', '-f', 'mpegts', 'pipe:1');
   const proc = spawn(findFfmpeg(), args, { windowsHide: true });
   txProc = proc;

@@ -50,6 +50,15 @@ const Player = (() => {
     // Flux déjà reconnu comme illisible en direct : on passe tout de suite par la conversion
     if (txOk && (url === S.txFor || needTx.has(url))) { S.txFor = url; startTx(live ? 0 : startAt); return; }
     const k = kindOf(url, live);
+    // Films et séries : on passe toujours par ffmpeg. Le lecteur intégré ne garde que 20 à 30 s d'avance et
+    // gère mal les coupures du fournisseur (chargements en pleine lecture). ffmpeg garde 90 s d'avance et se
+    // reconnecte tout seul. L'image et le son sont recopiés tels quels quand c'est possible.
+    if (txOk && !live && k === 'native' && (S.kind === 'vod' || S.kind === 'episode')) {
+      S.txFor = url; S.txPref = true;
+      startTx(startAt);
+      return;
+    }
+    S.txPref = false;
     if (k === 'hls' && window.Hls && Hls.isSupported()) {
       engine = 'hls';
       // Démarre directement dans la meilleure qualité (par défaut hls.js commence en basse qualité et monte peu à peu)
@@ -79,12 +88,14 @@ const Player = (() => {
       mp.load();
       seekOnLoad(startAt);
       v.play().catch(() => { });
-    } else {
-      engine = 'native';
-      v.src = url;
-      seekOnLoad(startAt);
-      v.play().catch(() => { });
-    }
+    } else startNative(url, startAt);
+    tech();
+  }
+  function startNative(url, startAt) {
+    engine = 'native';
+    v.src = url;
+    seekOnLoad(startAt);
+    v.play().catch(() => { });
     tech();
   }
 
@@ -97,7 +108,12 @@ const Player = (() => {
     if (!S.txInfo) S.txInfo = await window.strato.txProbe(url).catch(() => null);
     if (S.url !== url || engine !== 'tx' || el.hidden) return;
     const info = S.txInfo;
-    if (!info || (!info.video && !info.audio.length)) { engine = ''; S.txInfo = null; fail(info?.err || 'Analyse du fichier impossible', 'codec'); return; }
+    if (!info || (!info.video && !info.audio.length)) {
+      engine = ''; S.txInfo = null;
+      // ffmpeg n'a pas pu analyser le fichier : on tente quand même le lecteur intégré
+      if (S.txPref && !needTx.has(url)) { S.txPref = false; S.txFor = '__direct__'; startNative(url, at); return; }
+      fail(info?.err || 'Analyse du fichier impossible', 'codec'); return;
+    }
     if (a == null) a = pickAudio(info.audio);
     S.tx = { off: at, dur: info.dur, a, pending: null, hold: false };
     const src = await window.strato.txUrl({ url, t: at, a, vt: S.txVt });
@@ -420,7 +436,7 @@ const Player = (() => {
       const vc = S.txInfo?.video?.codec, n = parts.length;
       if (a && a.codec !== 'aac') parts.push(`Son ${a.codec.toUpperCase().replace('EAC3', 'E-AC3')} → AAC`);
       if (S.txVt || (vc && !['h264', 'hevc'].includes(vc))) parts.push(`Image ${vc ? vc.toUpperCase().replace('MPEG2VIDEO', 'MPEG-2').replace('MPEG4', 'MPEG-4') + ' ' : ''}convertie`);
-      if (parts.length === n) parts.push('Converti');
+      if (parts.length === n) parts.push('Lecture optimisée');
     }
     parts.push({ hls: 'HLS', ts: 'MPEG-TS', native: 'Direct' }[engine] || '');
     $('#pTech').textContent = parts.filter(Boolean).join(' · ');
